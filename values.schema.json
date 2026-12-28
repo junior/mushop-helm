@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "url", "gateway", "assistantTools", "serviceType", "helper", "helperRuns", "catalogue", "cart", "customer", "order",
+    "secret", "api", "storefront", "agent", "pod"
+  ],
+  "properties": {
+    "global": {"description": "Helm adds this one and the next when the chart is a part of another one."},
+    "enabled": {"type": "boolean"},
+    "url": {"type": "string", "pattern": "^https?://[A-Za-z0-9._:\\[\\]-]+$"},
+    "gateway": {"type": "object", "if": {"minProperties": 1}, "then": {"required": ["name"]}},
+    "assistantTools": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "search_catalog", "lookup_catalog", "get_product",
+          "create_checkout", "get_checkout", "update_checkout", "complete_checkout", "cancel_checkout"
+        ]
+      }
+    },
+    "serviceType": {"enum": ["ClusterIP", "NodePort", "LoadBalancer"]},
+    "helper": {"anyOf": [{"enum": ["sample", "agent", "none"]}, {"$ref": "#/definitions/address"}]},
+    "helperRuns": {"type": "integer", "minimum": 0},
+    "catalogue": {"$ref": "#/definitions/part"},
+    "cart": {"$ref": "#/definitions/part"},
+    "customer": {"$ref": "#/definitions/part"},
+    "order": {"$ref": "#/definitions/part"},
+    "secret": {"type": "string"},
+    "api": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image", "replicas"],
+      "properties": {
+        "image": {"$ref": "#/definitions/image"},
+        "replicas": {"$ref": "#/definitions/replicas"},
+        "resources": {"type": "object"}
+      }
+    },
+    "storefront": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image", "replicas"],
+      "properties": {
+        "image": {"$ref": "#/definitions/image"},
+        "replicas": {"$ref": "#/definitions/replicas"},
+        "resources": {"type": "object"}
+      }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image", "secret"],
+      "properties": {
+        "image": {"$ref": "#/definitions/image"},
+        "secret": {"type": "string"},
+        "resources": {"type": "object"}
+      }
+    },
+    "pod": {"type": "object", "properties": {"containers": false, "volumes": false}}
+  },
+  "definitions": {
+    "address": {"type": "string", "pattern": "^https?://[^/?#@ \"]+(/[^?# \"]*)?$"},
+    "part": {"anyOf": [{"enum": ["sample", "service"]}, {"$ref": "#/definitions/address"}]},
+    "image": {"type": "string", "minLength": 1},
+    "replicas": {"type": "integer", "minimum": 0}
+  }
+}

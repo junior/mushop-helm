@@ -1,0 +1,30 @@
+{{- range $part := list "catalogue" "cart" "customer" "order" }}
+{{- if eq (index $.Values $part) "service" }}
+---
+# The program as a service. The catalogue only reads, so it has two copies. The others keep everything in their memory:
+# they have one copy, and what it knows is gone when a new one takes its place.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {{- include "mushop.metadata" (list $ $part) | nindent 2 }}
+spec:
+  replicas: {{ eq $part "catalogue" | ternary 2 1 }}
+  selector:
+    matchLabels: {{- include "mushop.selector" (list $ $part) | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "mushop.selector" (list $ $part) | nindent 8 }}
+    spec:
+      {{- include "mushop.pod" $ | nindent 6 }}
+      containers:
+        - name: part
+          {{- include "mushop.program" $ | nindent 10 }}
+          env:
+            - {name: GOMEMLIMIT, value: 400MiB}
+            - {name: MUSHOP_SERVE, value: {{ $part }}}
+---
+{{ include "mushop.service" (list $ $part) }}
+---
+{{ include "mushop.onlyTheShop" (list $ $part) }}
+  policyTypes: [Ingress, Egress] # and it may call nobody
+{{- end }}
+{{- end }}

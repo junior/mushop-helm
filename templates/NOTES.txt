@@ -1,0 +1,22 @@
+{{- $kubectl := printf "kubectl --namespace %s" .Release.Namespace -}}
+{{- $url := urlParse .Values.url -}}
+{{- if .Values.gateway -}}
+The shop is at {{ .Values.url }}, as soon as your Gateway sends this address to it.
+{{- else if eq $url.hostname "localhost" -}}
+Open the shop with this command, and then {{ .Values.url }}
+
+  {{ $kubectl }} port-forward service/{{ .Release.Name }}-api {{ regexFind "[0-9]+$" .Values.url | default 80 }}:80
+{{- else -}}
+Send {{ .Values.url }} to the Service {{ .Release.Name }}-api, port 80.
+{{- end }}
+{{- if and (ne .Values.serviceType "ClusterIP") (eq $url.hostname "localhost") }}
+
+{{ eq .Values.serviceType "NodePort" | ternary "The shop is on every node of your cluster, at the port that this shows behind \"80:\"." "This shows the address of the shop." }}
+Set url to that address. Otherwise the shop has no chat there.
+
+  {{ $kubectl }} get service {{ .Release.Name }}-api
+{{- end }}
+{{- if and (eq .Values.helper "agent") (not .Values.agent.secret) }}
+
+The agent in the chat has no language model yet: agent.secret is empty.
+{{- end }}

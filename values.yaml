@@ -1,0 +1,60 @@
+# url: where people open the shop. The links in the chat and those of AI assistants begin with it.
+url: http://localhost:8080
+
+# gateway: your Gateway that sends people to the shop, for example {name: my-gateway, namespace: my-gateway-namespace}.
+# It can have everything that a parentRef of a route can have.
+gateway: {}
+
+# assistantTools: the tools that AI assistants may use through this Gateway, for example
+# [search_catalog, lookup_catalog, get_product]. Empty: all of them.
+assistantTools: []
+
+# serviceType: ClusterIP, NodePort or LoadBalancer, for a cluster without a Gateway.
+serviceType: ClusterIP
+
+# helper: who answers in the chat. "sample": a few rules of the shop. "agent": the example agent, with a language model
+# of yours. "none": there is no chat. Or the address of your own AG-UI agent.
+helper: sample
+
+# helperRuns: how many questions a day the agent gets, from everybody together. Your model may cost money. Each copy of
+# the shop counts for itself.
+helperRuns: 200
+
+# catalogue, cart, customer, order: who does this part. "sample": the shop itself. "service": the same program, as a
+# service. Or the address of your own service.
+catalogue: sample
+cart: sample
+customer: sample
+order: sample
+
+# secret: the name of a Secret of yours with MUSHOP_SECRET, which signs the cookies. Empty: the chart makes one when cart,
+# customer or order is not "sample".
+secret: ""
+
+api:
+  image: ghcr.io/junior/mushop-api:0.1.0
+  # replicas: more than one only when cart, customer and order are not "sample". Otherwise they are in its memory.
+  replicas: 1
+  resources: # also for the parts that are services
+    requests: {cpu: 10m, memory: 32Mi}
+    # No limit for the processor: checking a password is hard work on purpose. The program itself tries to stay below
+    # 400 MiB, so do not go below that with the limit for the memory.
+    limits: {memory: 512Mi}
+
+storefront:
+  image: ghcr.io/junior/mushop-storefront:3.2.1
+  replicas: 1
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {memory: 64Mi}
+
+agent:
+  image: ghcr.io/junior/mushop-agent:0.1.0
+  # secret: the name of a Secret with MODEL_URL, MODEL_NAME and MODEL_KEY. Empty: two rules answer in place of a model.
+  secret: ""
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {memory: 128Mi}
+
+# pod: anything else for all pods, for example {imagePullSecrets: [{name: my-registry}]}.
+pod: {}

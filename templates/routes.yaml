@@ -1,0 +1,60 @@
+{{- if .Values.gateway }}
+{{- $host := (urlParse .Values.url).hostname }}
+{{- if eq $host "localhost" }}
+{{- fail "gateway: set url, too, to the address where people open the shop, for example https://shop.example.com" }}
+{{- end }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {{- include "mushop.metadata" (list . "shop") | nindent 2 }}
+spec:
+  parentRefs: [{{ toJson .Values.gateway }}]
+  hostnames: [{{ $host }}]
+  rules:
+    # The answer in the chat comes piece by piece and can take two minutes. The shop itself ends it then. 0s keeps the
+    # gateway from doing so earlier.
+    - matches:
+        - path: {type: Exact, value: /api/helper}
+      timeouts: {request: 0s}
+      backendRefs:
+        - {name: {{ .Release.Name }}-api, port: 80}
+    - backendRefs:
+        - {name: {{ .Release.Name }}-api, port: 80}
+{{- else if .Values.assistantTools }}
+{{- fail "assistantTools: set gateway, too, because the Gateway is what checks the tools" }}
+{{- end }}
+{{- if .Values.assistantTools }}
+---
+# One match per tool. It works because clients of MCP 2026-07-28 name the method and the tool in headers, and the shop
+# refuses a call whose headers say something else than its body. In older versions of MCP nobody compares them, so
+# clients that speak nothing newer stay outside.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {{- include "mushop.metadata" (list . "agents") | nindent 2 }}
+spec:
+  parentRefs: [{{ toJson .Values.gateway }}]
+  hostnames: [{{ (urlParse .Values.url).hostname }}]
+  rules:
+    - matches:
+        - path: {type: Exact, value: /api/ucp/guest-profile.json} # every call names it
+        {{- range list "server/discover" "tools/list" }}
+        - path: {type: Exact, value: /api/ucp/mcp}
+          headers:
+            - {name: MCP-Protocol-Version, value: "2026-07-28"}
+            - {name: Mcp-Method, value: {{ . }}}
+        {{- end }}
+        {{- range .Values.assistantTools }}
+        - path: {type: Exact, value: /api/ucp/mcp}
+          headers:
+            - {name: MCP-Protocol-Version, value: "2026-07-28"}
+            - {name: Mcp-Method, value: tools/call}
+            - {name: Mcp-Name, value: {{ . }}}
+        {{- end }}
+      backendRefs:
+        - {name: {{ .Release.Name }}-api, port: 80}
+    # Everything else for assistants ends here. A route cannot say no, so it names a Service that does not exist: the
+    # answer is status 500, and the gateway reports that it does not find the Service.
+    - matches:
+        - path: {type: PathPrefix, value: /api/ucp}
+      backendRefs:
+        - {name: closed, port: 80}
+{{- end }}

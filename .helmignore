@@ -1,0 +1,6 @@
+# What is not part of the package.
+.*
+/tests/
+SECURITY.md
+*.tgz
+*.env

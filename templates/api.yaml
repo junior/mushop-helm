@@ -1,0 +1,57 @@
+{{- $v := .Values }}
+{{- $inMemory := has "sample" (list $v.cart $v.customer $v.order) }}
+{{- $outside := or (ne $v.cart "sample") (ne $v.customer "sample") (ne $v.order "sample") }}
+{{- if and $inMemory (gt (int $v.api.replicas) 1) }}
+{{- fail `api.replicas: carts, customers or orders are in the memory of the shop, so two copies would be two shops.
+Set cart, customer and order to "service" or to addresses first.` }}
+{{- end }}
+{{- $own := printf "%s-secret" .Release.Name }}
+{{- if eq $v.secret $own }}
+{{- fail (printf "secret: %s is the one that the chart makes itself. Give yours another name." $own) }}
+{{- end }}
+# The shop itself, and the only way in: it passes on what belongs to the pages.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {{- include "mushop.metadata" (list . "api") | nindent 2 }}
+spec:
+  replicas: {{ $v.api.replicas }}
+  selector:
+    matchLabels: {{- include "mushop.selector" (list . "api") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "mushop.selector" (list . "api") | nindent 8 }}
+    spec:
+      {{- include "mushop.pod" . | nindent 6 }}
+      containers:
+        - name: api
+          {{- include "mushop.program" . | nindent 10 }}
+          env:
+            - {name: GOMEMLIMIT, value: 400MiB}
+            - {name: MUSHOP_STOREFRONT, value: "http://{{ .Release.Name }}-storefront"}
+            - {name: MUSHOP_PUBLIC_URL, value: {{ quote $v.url }}}
+            - name: MUSHOP_HELPER
+              value: "{{ if eq $v.helper "agent" }}http://{{ .Release.Name }}-agent{{ else }}{{ $v.helper }}{{ end }}"
+            - {name: MUSHOP_HELPER_RUNS, value: {{ $v.helperRuns | int64 | quote }}}
+            {{- range $part := list "catalogue" "cart" "customer" "order" }}
+            {{- $who := index $v $part }}
+            - name: MUSHOP_{{ upper $part }}
+              value: "{{ if eq $who "service" }}http://{{ $.Release.Name }}-{{ $part }}{{ else }}{{ $who }}{{ end }}"
+            {{- end }}
+            {{- if or $outside $v.secret }}
+            - name: MUSHOP_SECRET # it signs the cookies, and every copy has to accept those of the others
+              valueFrom:
+                secretKeyRef: {name: {{ $v.secret | default $own | quote }}, key: MUSHOP_SECRET}
+            {{- end }}
+---
+{{ include "mushop.service" (list . "api") }}
+  type: {{ $v.serviceType }}
+{{- if and $outside (not $v.secret) }}
+{{- $old := lookup "v1" "Secret" .Release.Namespace $own }}
+---
+# Made once and kept, so that an update signs nobody out.
+apiVersion: v1
+kind: Secret
+metadata: {{- include "mushop.metadata" (list . "secret") | nindent 2 }}
+data:
+  MUSHOP_SECRET: {{ dig "data" "MUSHOP_SECRET" (randAlphaNum 64 | b64enc) $old }}
+{{- end }}

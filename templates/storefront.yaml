@@ -1,0 +1,30 @@
+# The pages. This web server only reads files, so it can have more copies.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {{- include "mushop.metadata" (list . "storefront") | nindent 2 }}
+spec:
+  replicas: {{ .Values.storefront.replicas }}
+  selector:
+    matchLabels: {{- include "mushop.selector" (list . "storefront") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "mushop.selector" (list . "storefront") | nindent 8 }}
+    spec:
+      {{- include "mushop.pod" . | nindent 6 }}
+      containers:
+        - name: storefront
+          image: {{ .Values.storefront.image }}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+          resources: {{- toYaml .Values.storefront.resources | nindent 12 }}
+          {{- include "mushop.container" . | nindent 10 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+{{ include "mushop.service" (list . "storefront") }}

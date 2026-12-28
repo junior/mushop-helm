@@ -1,0 +1,35 @@
+{{- if eq .Values.helper "agent" }}
+# The example agent of mushop-api. It knows no sign-in, and without the rule below everybody in the cluster could use
+# your model.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {{- include "mushop.metadata" (list . "agent") | nindent 2 }}
+spec:
+  selector:
+    matchLabels: {{- include "mushop.selector" (list . "agent") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "mushop.selector" (list . "agent") | nindent 8 }}
+    spec:
+      {{- include "mushop.pod" . | nindent 6 }}
+      containers:
+        - name: agent
+          image: {{ .Values.agent.image }}
+          env:
+            - {name: MUSHOP_MCP, value: "http://{{ .Release.Name }}-api/api/ucp/mcp"}
+          {{- with .Values.agent.secret }}
+          envFrom:
+            - secretRef: {name: {{ quote . }}}
+          {{- end }}
+          ports:
+            - {name: http, containerPort: 8090}
+          readinessProbe:
+            tcpSocket: {port: http}
+          resources: {{- toYaml .Values.agent.resources | nindent 12 }}
+          {{- include "mushop.container" . | nindent 10 }}
+---
+{{ include "mushop.service" (list . "agent") }}
+---
+{{ include "mushop.onlyTheShop" (list . "agent") }}
+  policyTypes: [Ingress]
+{{- end }}

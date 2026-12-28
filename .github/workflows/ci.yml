@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call: # by the release
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04] # the first one has Helm 4, the second one Helm 3
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: helm version
+      - run: helm lint --strict .
+      - run: tests/settings.sh
+      - run: tests/same.sh
+        if: github.repository == 'junior/mushop-helm' # a fork may start something else
+      - run: tests/cluster.sh

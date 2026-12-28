@@ -1,0 +1,69 @@
+name: Release
+
+# A tag like v0.2.0 publishes the chart, and a release with this section of the changelog. One like v0.2.0-rc.1 does
+# the same for a candidate, which Helm takes only if somebody asks for it. In a fork, the chart belongs to its owner.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  test:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  chart:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # for the release
+      packages: write # to push the chart
+      id-token: write # to sign where it comes from
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Does the tag fit?
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || stop "A release needs a tag like v0.2.0 or v0.2.0-rc.1."
+          version=${TAG#v} version=${version%%-*}
+          [ "$(yq .version Chart.yaml)" = "$version" ] || stop "Chart.yaml does not have the version $version."
+          [ "$(grep -m1 '^## ' CHANGELOG.md)" = "## $version" ] || stop "CHANGELOG.md does not begin with ## $version."
+      - name: Package and publish
+        id: push
+        shell: bash # so that a failed push ends the step, also in front of tee
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          charts=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts version=${TAG#v}
+          here=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY yq --inplace '.home = env(here) | .sources[0] = env(here)' Chart.yaml
+          helm package . --version "$version" --destination "$RUNNER_TEMP"
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN" # the next step needs it, too
+          helm push "$RUNNER_TEMP/mushop-$version.tgz" "oci://$charts" 2>&1 | tee "$RUNNER_TEMP/push.txt"
+          echo "name=$charts/mushop" >> "$GITHUB_OUTPUT"
+          echo "digest=$(awk '/^Digest: /{ print $2 }' "$RUNNER_TEMP/push.txt")" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.push.outputs.name }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false # only organizations have such records
+      - name: Release with this section of the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.push.outputs.name }}
+        run: |
+          version=${TAG#v}
+          awk -v version="${version%%-*}" '/^## /{ mine = $2 == version; next } mine' CHANGELOG.md > notes.md
+          printf '\nThe chart:\n\n    helm install mushop oci://%s --version %s\n' "$NAME" "$version" >> notes.md
+          candidate=false
+          [[ $version != *-* ]] || candidate=true
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md --prerelease="$candidate"
