@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.1
+
+It starts mushop-api 0.1.1 and mushop-storefront 3.2.2: products without a brand no longer make an empty line in
+the filter. The sample products all have a brand, so you need this version only with a catalogue of your own.
+The settings are the same as in 0.1.0.
+
+This command, as it stands, updates a shop that runs, and keeps your settings:
+
+    helm upgrade mushop oci://ghcr.io/junior/charts/mushop --namespace mushop --wait
+
+With `--values` or `--set`, Helm forgets the settings from before, so give it all of them. Do not add
+`--reuse-values`: it keeps the old images, too.
+
+The shop has carts, new customers and orders in its memory. So they are gone afterwards, unless services of your own
+keep them.
+
 ## 0.1.0
 
 The first version. It starts mushop-api 0.1.0 and mushop-storefront 3.2.1.
