@@ -209,7 +209,8 @@ For a new version of mushop-api, change `appVersion` in [Chart.yaml](Chart.yaml)
 GitHub can publish a chart of your own. Fork this repository and switch on its workflows under "Actions".
 Then push a tag with the newest version in [CHANGELOG.md](CHANGELOG.md) and a word of yours, like
 `v0.1.1-mine.1`, and the chart is `oci://ghcr.io/your-name/charts/mushop` with the version `0.1.1-mine.1`. It
-comes only if all tests pass. If others cannot get it, make it public in its settings on GitHub.
+comes only if all tests pass. Push only the tag, because the workflow makes the release itself. If others
+cannot get the chart, make it public in its settings on GitHub.
 
 ## License
 
