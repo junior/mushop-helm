@@ -24,7 +24,7 @@ spec:
 ---
 {{ include "mushop.service" (list $ $part) }}
 ---
-{{ include "mushop.onlyTheShop" (list $ $part) }}
+{{ include "mushop.only" (list $ $part "api") }}
   policyTypes: [Ingress, Egress] # and it may call nobody
 {{- end }}
 {{- end }}

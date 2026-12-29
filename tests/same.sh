@@ -28,13 +28,14 @@ meaning() {
     | if .metadata.name == "mushop-parts" then .spec.podSelector.matchExpressions[0].values[] as $part
         | .metadata.name = $part | .spec.podSelector = {matchLabels: {"app.kubernetes.io/name": $part}} else . end
     | if .kind == "HTTPRoute" and .metadata.name == "mushop" then .metadata.name = "mushop-shop" else . end
-    # The files take two settings from ConfigMaps, and their Secret has another name. The chart writes down the default
-    # settings, too.
+    # The files take two settings from ConfigMaps, and their Secret for the parts has another name. The chart writes
+    # down the default settings, too.
     | (.spec.template.spec.containers[]? | select(.env)).env |= (map({(.name): (.value
         // $maps[.valueFrom.configMapKeyRef.name // ""][.valueFrom.configMapKeyRef.key // ""]
-        // .valueFrom.secretKeyRef.key)}) | add | del(.MUSHOP_PRODUCTS)
+        // (.valueFrom.secretKeyRef | if .name == "mushop-model" then "\(.key) of \(.name)" else .key end))})
+        | add | del(.MUSHOP_PRODUCTS)
         | with_entries(select(.value | IN(null, "sample", "200", "http://localhost:8080") | not)))
-    # The files start the agent also without the Secret for its model.
+    # The files start the door also without a Secret.
     | del(.spec.template.spec.containers[]?.envFrom[]?.secretRef.optional)
   ' | sort
 }

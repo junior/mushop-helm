@@ -43,8 +43,8 @@ also after most changes here, and everybody is signed out.
 
 By itself, the chat follows a few rules.
 [The example agent](https://github.com/junior/mushop-api/tree/main/examples/agent) takes their place. It works
-with any model that can use tools and has an OpenAI-compatible address. Write yours into a file
-`model.env`, without quotation marks:
+with any model that can use tools at an OpenAI-compatible `/chat/completions`. The cluster has to reach it, so
+`localhost` does not work. Write yours into a file `model.env`, without quotation marks:
 
 ```sh
 MODEL_URL=https://api.example.com/v1
@@ -66,11 +66,49 @@ agent:
 ```
 
 Everybody who can open the shop can ask your model, and that can cost money. So set a spending limit where
-you get it. After a change to the Secret, start the agent again:
-`kubectl --namespace mushop rollout restart deployment/mushop-agent`
+you get it.
+
+For another model or another key, change `model.env`, delete the Secret with
+`kubectl --namespace mushop delete secret my-model`, make it again, and restart the two programs that use it:
+`kubectl --namespace mushop rollout restart deployment/mushop-agent deployment/mushop-door`
+
+An agent reads what strangers write, so it does not get your key. A NetworkPolicy lets it call only the shop
+and `mushop-door`, a small program that has the key and asks your model and nobody else. The network plugin of
+your cluster has to enforce this, and not every one does. The agent can still look up names on the internet.
+
+If the chat gives no answer, see first whether all pods run: `kubectl --namespace mushop get pods`. If one
+cannot start, `kubectl --namespace mushop describe pod` says why, for example that there is no Secret with this
+name. If all run, or if one starts again and again, one of these two logs says why.
+[The example](https://github.com/junior/mushop-api/tree/main/examples/agent#no-key-for-the-agent) has the
+meaning of the numbers in them.
+
+```sh
+kubectl --namespace mushop logs deployment/mushop-door
+kubectl --namespace mushop logs deployment/mushop-agent
+```
+
+If the agent says there that the shop does not answer, your cluster probably looks up names in a place that
+the chart does not know. This shows it, behind `nameserver`:
+`kubectl --namespace mushop exec deployment/mushop-storefront -- cat /etc/resolv.conf`. For 10.96.0.10, this
+rule allows it. In OpenShift, it has to name the namespace `openshift-dns` and the port 5353 instead. Your file
+can have only one `agent`, so add `egress` to the one with the Secret:
+
+```yaml
+agent:
+  egress:
+    - to: [{ipBlock: {cidr: 10.96.0.10/32}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+```
 
 For an agent of your own, `helper` takes its address.
 [helper.md](https://github.com/junior/mushop-api/blob/main/docs/helper.md) says what it has to do.
+
+Or keep `helper: agent` and give its image to `agent.image`: then it takes the place of the example. It has to
+listen on port 8090 and answer at `/`. It finds the shop in `MUSHOP_MCP`, and with `agent.secret` also the door
+in `MODEL_URL` and the name of the model in `MODEL_NAME`, the only one that the door leads to. The door wants no
+key: if your framework insists on one, give it any word. Your agent gets nothing else from the Secret, and it
+cannot run as root or write to its disk. `agent.resources` gives it 128 MiB of memory. If it has to call something
+else, allow it in `agent.egress`.
 
 ### Services in place of the sample data
 
@@ -95,8 +133,8 @@ its name into `secret`:
 kubectl --namespace mushop create secret generic my-secret --from-literal=MUSHOP_SECRET="$(openssl rand -hex 32)"
 ```
 
-Only the shop may call the agent and the parts that run as `service`. This is a NetworkPolicy, and the
-network plugin of your cluster has to enforce it.
+Only the shop may call the agent and the parts that run as `service`. These are NetworkPolicies, too, and the
+network plugin of your cluster has to enforce them.
 
 ### A public address
 
@@ -129,7 +167,8 @@ storefront:
 ```
 
 Both repositories say how to make them: [the program](https://github.com/junior/mushop-api#make-your-own-images) and
-[the pages](https://github.com/junior/mushop-storefront#make-your-own-image).
+[the pages](https://github.com/junior/mushop-storefront#make-your-own-image). The agent and its door are the same
+image. If you have a copy of it, write it into `agent.image` and `door.image`.
 
 ## Good to know
 

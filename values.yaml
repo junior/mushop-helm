@@ -32,7 +32,7 @@ order: sample
 secret: ""
 
 api:
-  image: ghcr.io/junior/mushop-api:0.1.1
+  image: ghcr.io/junior/mushop-api:0.2.0
   # replicas: more than one only when cart, customer and order are not "sample". Otherwise they are in its memory.
   replicas: 1
   resources: # also for the parts that are services
@@ -49,9 +49,20 @@ storefront:
     limits: {memory: 64Mi}
 
 agent:
-  image: ghcr.io/junior/mushop-agent:0.1.1
+  image: ghcr.io/junior/mushop-agent:0.2.0
   # secret: the name of a Secret with MODEL_URL, MODEL_NAME and MODEL_KEY. Empty: two rules answer in place of a model.
   secret: ""
+  # egress: what else the agent may call, as rules of a NetworkPolicy. By itself, it may call the shop and the door to
+  # your model, and look up names where most clusters do that. [{}]: it may call everything.
+  egress: []
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {memory: 128Mi}
+
+# The door is the only way from the agent to your model. It has the key, so the agent needs none. It starts if helper is
+# agent and agent.secret has a name.
+door:
+  image: ghcr.io/junior/mushop-agent:0.2.0 # the same program in another role
   resources:
     requests: {cpu: 10m, memory: 16Mi}
     limits: {memory: 128Mi}

@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "required": [
     "url", "gateway", "assistantTools", "serviceType", "helper", "helperRuns", "catalogue", "cart", "customer", "order",
-    "secret", "api", "storefront", "agent", "pod"
+    "secret", "api", "storefront", "agent", "door", "pod"
   ],
   "properties": {
     "global": {"description": "Helm adds this one and the next when the chart is a part of another one."},
@@ -51,10 +51,27 @@
     "agent": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["image", "secret"],
+      "required": ["image", "secret", "egress"],
       "properties": {
         "image": {"$ref": "#/definitions/image"},
         "secret": {"type": "string"},
+        "egress": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {"to": {"type": "array"}, "ports": {"type": "array"}}
+          }
+        },
+        "resources": {"type": "object"}
+      }
+    },
+    "door": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image"],
+      "properties": {
+        "image": {"$ref": "#/definitions/image"},
         "resources": {"type": "object"}
       }
     },
