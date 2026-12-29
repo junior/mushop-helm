@@ -51,7 +51,7 @@
     "agent": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["image", "secret", "egress"],
+      "required": ["image", "secret", "egress", "pod"],
       "properties": {
         "image": {"$ref": "#/definitions/image"},
         "secret": {"type": "string"},
@@ -63,6 +63,7 @@
             "properties": {"to": {"type": "array"}, "ports": {"type": "array"}}
           }
         },
+        "pod": {"$ref": "#/definitions/pod"},
         "resources": {"type": "object"}
       }
     },
@@ -75,12 +76,13 @@
         "resources": {"type": "object"}
       }
     },
-    "pod": {"type": "object", "properties": {"containers": false, "volumes": false}}
+    "pod": {"$ref": "#/definitions/pod"}
   },
   "definitions": {
     "address": {"type": "string", "pattern": "^https?://[^/?#@ \"]+(/[^?# \"]*)?$"},
     "part": {"anyOf": [{"enum": ["sample", "service"]}, {"$ref": "#/definitions/address"}]},
     "image": {"type": "string", "minLength": 1},
+    "pod": {"type": "object", "properties": {"containers": false, "volumes": false}},
     "replicas": {"type": "integer", "minimum": 0}
   }
 }

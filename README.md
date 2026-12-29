@@ -100,6 +100,15 @@ agent:
       ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
 ```
 
+If your cluster has a sandbox for pods, like gVisor or Kata Containers, the agent can run in it. Add the name
+of its RuntimeClass, also to the same `agent`:
+
+```yaml
+agent:
+  pod:
+    runtimeClassName: gvisor
+```
+
 For an agent of your own, `helper` takes its address.
 [helper.md](https://github.com/junior/mushop-api/blob/main/docs/helper.md) says what it has to do.
 

@@ -11,7 +11,7 @@ spec:
     metadata:
       labels: {{- include "mushop.selector" (list . "agent") | nindent 8 }}
     spec:
-      {{- include "mushop.pod" . | nindent 6 }}
+      {{- mergeOverwrite (include "mushop.pod" . | fromYaml) .Values.agent.pod | toYaml | nindent 6 }}
       containers:
         - name: agent
           image: {{ .Values.agent.image }}

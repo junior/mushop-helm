@@ -55,6 +55,8 @@ agent:
   # egress: what else the agent may call, as rules of a NetworkPolicy. By itself, it may call the shop and the door to
   # your model, and look up names where most clusters do that. [{}]: it may call everything.
   egress: []
+  # pod: anything else for this pod alone, for example {runtimeClassName: gvisor} if your cluster has it.
+  pod: {}
   resources:
     requests: {cpu: 10m, memory: 16Mi}
     limits: {memory: 128Mi}

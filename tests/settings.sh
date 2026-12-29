@@ -27,6 +27,7 @@ refuses "/helper" --set 'helper=http://agent.example/run?key=1'
 refuses "/url" --set url=$'https://caf\xc3\xa9.example'
 refuses "/gateway" --set gateway.namespace=mine
 refuses "/pod" --set 'pod.volumes[0].name=mine'
+refuses "/agent/pod" --set 'agent.pod.containers[0].name=mine'
 refuses "/agent/egress" --set agent.egress=everything
 refuses "/agent/egress/0" --set 'agent.egress[0].cidr=10.96.0.10/32' # without "to", the rule would allow everything
 refuses "two shops" --set api.replicas=2
@@ -38,7 +39,7 @@ refuses "/assistantTools" --set "url=https://shop.example.com,gateway.name=mine,
 refuses "set gateway, too" --set 'assistantTools={get_product}'
 # With --reuse-values, a shop of 0.1.1 has none of the new settings. So Helm says what is missing.
 refuses "'door'" --set door=null
-refuses "'egress'" --set agent.egress=null
+refuses "'egress', 'pod'" --set agent.egress=null,agent.pod=null
 
 secret='map(select(.kind == "Secret"))'
 makes "$secret == []"
@@ -75,11 +76,12 @@ makes "$rules | length == 4 and .[3] == {}" --set helper=agent --values <(echo '
 name=123 makes '[.. | objects | .["app.kubernetes.io/instance"], .secretKeyRef.name?, .secretRef.name?]
   | map(values | type) | unique == ["string"]' --set-string secret=007,helper=agent,agent.secret=007
 
-# What is under "pod" comes on top, and everybody gets it.
+# What is under "pod" comes on top, and everybody gets it. What is under "agent.pod" is for the agent alone, and wins.
 makes 'map(select(.kind == "Deployment").spec.template.spec | .imagePullSecrets[0].name == "mine"
-  and .securityContext.fsGroup == 7 and .securityContext.runAsNonRoot) | length == 8 and all' \
-  --set $services,catalogue=service,helper=agent,agent.secret=mine \
-  --set 'pod.imagePullSecrets[0].name=mine,pod.securityContext.fsGroup=7'
+  and .securityContext.fsGroup == 7 and .securityContext.runAsNonRoot
+  and .runtimeClassName == ({agent: "gvisor"}[.containers[0].name] // "kata")) | length == 8 and all' \
+  --set $services,catalogue=service,helper=agent,agent.secret=mine,agent.pod.runtimeClassName=gvisor \
+  --set 'pod.runtimeClassName=kata,pod.imagePullSecrets[0].name=mine,pod.securityContext.fsGroup=7'
 [ "$(helm template mushop . --set helper=agent --values <(echo 'pod: {securityContext: {fsGroup: 1000680000}}') |
   grep -c 'fsGroup: 1000680000$')" = 4 ] || wrong "a large number does not stay a whole number"
 
