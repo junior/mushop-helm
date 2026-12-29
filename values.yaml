@@ -32,7 +32,7 @@ order: sample
 secret: ""
 
 api:
-  image: ghcr.io/junior/mushop-api:0.1.0
+  image: ghcr.io/junior/mushop-api:0.1.1
   # replicas: more than one only when cart, customer and order are not "sample". Otherwise they are in its memory.
   replicas: 1
   resources: # also for the parts that are services
@@ -42,14 +42,14 @@ api:
     limits: {memory: 512Mi}
 
 storefront:
-  image: ghcr.io/junior/mushop-storefront:3.2.1
+  image: ghcr.io/junior/mushop-storefront:3.2.2
   replicas: 1
   resources:
     requests: {cpu: 10m, memory: 16Mi}
     limits: {memory: 64Mi}
 
 agent:
-  image: ghcr.io/junior/mushop-agent:0.1.0
+  image: ghcr.io/junior/mushop-agent:0.1.1
   # secret: the name of a Secret with MODEL_URL, MODEL_NAME and MODEL_KEY. Empty: two rules answer in place of a model.
   secret: ""
   resources:

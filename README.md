@@ -28,7 +28,8 @@ does what in the shop. `helm uninstall mushop --namespace mushop` removes the sh
 ## Change the settings
 
 [values.yaml](values.yaml) has all settings, each with a sentence about it. Write yours into a file, like the
-examples below, and give it to this command. It also brings a newer version of the chart.
+examples below, and give it to this command. It also brings a newer version of the chart. Do not add Helm's
+option `--reuse-values`: it keeps the images of the version before.
 
 ```sh
 helm upgrade --install mushop oci://ghcr.io/junior/charts/mushop --namespace mushop --create-namespace \
@@ -140,7 +141,7 @@ Both repositories say how to make them: [the program](https://github.com/junior/
   compares the two. Delete what these files have made before you install the chart in the same namespace.
   Otherwise their Services also send visitors to its pods.
 - GitHub signs where the chart comes from. This checks it:
-  `gh attestation verify oci://ghcr.io/junior/charts/mushop:0.1.0 --repo junior/mushop-helm`
+  `gh attestation verify oci://ghcr.io/junior/charts/mushop:0.1.1 --repo junior/mushop-helm`
 
 ## Work on it
 
@@ -159,7 +160,7 @@ For a new version of mushop-api, change `appVersion` in [Chart.yaml](Chart.yaml)
 
 GitHub can publish a chart of your own. Fork this repository and switch on its workflows under "Actions".
 Then push a tag with the newest version in [CHANGELOG.md](CHANGELOG.md) and a word of yours, like
-`v0.1.0-mine.1`, and the chart is `oci://ghcr.io/your-name/charts/mushop` with the version `0.1.0-mine.1`. It
+`v0.1.1-mine.1`, and the chart is `oci://ghcr.io/your-name/charts/mushop` with the version `0.1.1-mine.1`. It
 comes only if all tests pass. If others cannot get it, make it public in its settings on GitHub.
 
 ## License
