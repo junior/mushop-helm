@@ -189,7 +189,7 @@ image. If you have a copy of it, write it into `agent.image` and `door.image`.
   compares the two. Delete what these files have made before you install the chart in the same namespace.
   Otherwise their Services also send visitors to its pods.
 - GitHub signs where the chart comes from. This checks it:
-  `gh attestation verify oci://ghcr.io/junior/charts/mushop:0.1.1 --repo junior/mushop-helm`
+  `gh attestation verify oci://ghcr.io/junior/charts/mushop:0.2.0 --repo junior/mushop-helm`
 
 ## Work on it
 
@@ -208,7 +208,7 @@ For a new version of mushop-api, change `appVersion` in [Chart.yaml](Chart.yaml)
 
 GitHub can publish a chart of your own. Fork this repository and switch on its workflows under "Actions".
 Then push a tag with the newest version in [CHANGELOG.md](CHANGELOG.md) and a word of yours, like
-`v0.1.1-mine.1`, and the chart is `oci://ghcr.io/your-name/charts/mushop` with the version `0.1.1-mine.1`. It
+`v0.2.0-mine.1`, and the chart is `oci://ghcr.io/your-name/charts/mushop` with the version `0.2.0-mine.1`. It
 comes only if all tests pass. Push only the tag, because the workflow makes the release itself. If others
 cannot get the chart, make it public in its settings on GitHub.
 
