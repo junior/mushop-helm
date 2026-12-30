@@ -188,6 +188,8 @@ image. If you have a copy of it, write it into `agent.image` and `door.image`.
 - [mushop-api](https://github.com/junior/mushop-api/tree/main/deploy/kubernetes) has the same as plain files, and a test
   compares the two. Delete what these files have made before you install the chart in the same namespace.
   Otherwise their Services also send visitors to its pods.
+- The same chart is on Docker Hub: `oci://registry-1.docker.io/mushop/mushop`. Its images come from ghcr.io all the
+  same, unless [your settings](#your-own-images) say something else.
 - GitHub signs where the chart comes from. This checks it:
   `gh attestation verify oci://ghcr.io/junior/charts/mushop:0.2.0 --repo junior/mushop-helm`
 
@@ -211,6 +213,11 @@ Then push a tag with the newest version in [CHANGELOG.md](CHANGELOG.md) and a wo
 `v0.2.0-mine.1`, and the chart is `oci://ghcr.io/your-name/charts/mushop` with the version `0.2.0-mine.1`. It
 comes only if all tests pass. Push only the tag, because the workflow makes the release itself. If others
 cannot get the chart, make it public in its settings on GitHub.
+
+For Docker Hub as well, make a public repository `mushop` there, and a token that may read and write. Then open
+"Secrets and variables" and "Actions" in the settings of your fork. Add the token as the secret
+`DOCKERHUB_TOKEN`, and your name on Docker Hub as the variable `DOCKERHUB_USERNAME`. For a version that is out
+already, run the workflow "Docker Hub" under "Actions".
 
 ## License
 
