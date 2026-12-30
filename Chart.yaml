@@ -2,8 +2,8 @@ apiVersion: v2
 name: mushop
 description: A demo shop with sample data, for people and for AI assistants
 type: application
-version: 0.1.1
-appVersion: 0.1.1 # of mushop-api
+version: 0.2.0
+appVersion: 0.2.0 # of mushop-api
 kubeVersion: ">=1.30.0-0"
 home: https://github.com/junior/mushop-helm
 icon: https://raw.githubusercontent.com/junior/mushop-storefront/main/public/icon-512.png

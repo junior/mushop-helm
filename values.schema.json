@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "required": [
     "url", "gateway", "assistantTools", "serviceType", "helper", "helperRuns", "catalogue", "cart", "customer", "order",
-    "secret", "api", "storefront", "agent", "pod"
+    "secret", "api", "storefront", "agent", "door", "pod"
   ],
   "properties": {
     "global": {"description": "Helm adds this one and the next when the chart is a part of another one."},
@@ -51,19 +51,38 @@
     "agent": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["image", "secret"],
+      "required": ["image", "secret", "egress", "pod"],
       "properties": {
         "image": {"$ref": "#/definitions/image"},
         "secret": {"type": "string"},
+        "egress": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {"to": {"type": "array"}, "ports": {"type": "array"}}
+          }
+        },
+        "pod": {"$ref": "#/definitions/pod"},
         "resources": {"type": "object"}
       }
     },
-    "pod": {"type": "object", "properties": {"containers": false, "volumes": false}}
+    "door": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image"],
+      "properties": {
+        "image": {"$ref": "#/definitions/image"},
+        "resources": {"type": "object"}
+      }
+    },
+    "pod": {"$ref": "#/definitions/pod"}
   },
   "definitions": {
     "address": {"type": "string", "pattern": "^https?://[^/?#@ \"]+(/[^?# \"]*)?$"},
     "part": {"anyOf": [{"enum": ["sample", "service"]}, {"$ref": "#/definitions/address"}]},
     "image": {"type": "string", "minLength": 1},
+    "pod": {"type": "object", "properties": {"containers": false, "volumes": false}},
     "replicas": {"type": "integer", "minimum": 0}
   }
 }

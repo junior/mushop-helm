@@ -56,9 +56,9 @@ spec:
     - {name: http, port: 80, targetPort: http}
 {{- end }}
 
-{{/* Only the shop may call what has no sign-in. The network plugin of the cluster has to enforce it, and not every one
-     does. */}}
-{{- define "mushop.onlyTheShop" -}}
+{{/* What has no sign-in may be called by only one: include "mushop.only" (list . "agent" "api") for the agent and the
+     shop. The network plugin of the cluster has to enforce it, and not every one does. */}}
+{{- define "mushop.only" -}}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: {{- include "mushop.metadata" . | nindent 2 }}
@@ -68,7 +68,7 @@ spec:
   ingress:
     - from:
         - podSelector:
-            matchLabels: {{- include "mushop.selector" (list (index . 0) "api") | nindent 14 }}
+            matchLabels: {{- include "mushop.selector" (list (index . 0) (index . 2)) | nindent 14 }}
       ports:
         - port: http
 {{- end }}

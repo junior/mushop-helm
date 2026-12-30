@@ -1,6 +1,6 @@
 {{- if eq .Values.helper "agent" }}
-# The example agent of mushop-api. It knows no sign-in, and without the rule below everybody in the cluster could use
-# your model.
+# The example agent of mushop-api. It knows no sign-in, and without the rules below everybody in the cluster could use
+# your model. And it reads what strangers write, so it has no key, and it can call only what it needs.
 apiVersion: apps/v1
 kind: Deployment
 metadata: {{- include "mushop.metadata" (list . "agent") | nindent 2 }}
@@ -11,16 +11,18 @@ spec:
     metadata:
       labels: {{- include "mushop.selector" (list . "agent") | nindent 8 }}
     spec:
-      {{- include "mushop.pod" . | nindent 6 }}
+      {{- mergeOverwrite (include "mushop.pod" . | fromYaml) .Values.agent.pod | toYaml | nindent 6 }}
       containers:
         - name: agent
           image: {{ .Values.agent.image }}
           env:
             - {name: MUSHOP_MCP, value: "http://{{ .Release.Name }}-api/api/ucp/mcp"}
-          {{- with .Values.agent.secret }}
-          envFrom:
-            - secretRef: {name: {{ quote . }}}
-          {{- end }}
+            {{- with .Values.agent.secret }}
+            - {name: MODEL_URL, value: "http://{{ $.Release.Name }}-door"}
+            - name: MODEL_NAME
+              valueFrom:
+                secretKeyRef: {name: {{ quote . }}, key: MODEL_NAME}
+            {{- end }}
           ports:
             - {name: http, containerPort: 8090}
           readinessProbe:
@@ -30,6 +32,61 @@ spec:
 ---
 {{ include "mushop.service" (list . "agent") }}
 ---
-{{ include "mushop.onlyTheShop" (list . "agent") }}
+{{ include "mushop.only" (list . "agent" "api") }}
+  policyTypes: [Ingress, Egress]
+  egress:
+    # With numbers, because not every network plugin knows the names of ports here.
+    - to:
+        - podSelector:
+            matchLabels: {{- include "mushop.selector" (list . "api") | nindent 14 }}
+      ports:
+        - port: 8080
+    - to:
+        - podSelector:
+            matchLabels: {{- include "mushop.selector" (list . "door") | nindent 14 }}
+      ports:
+        - port: 8090
+    # Where most clusters look up names: in the namespace kube-system, or on the node itself.
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+        - ipBlock: {cidr: 169.254.0.0/16}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    {{- with .Values.agent.egress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- if .Values.agent.secret }}
+---
+# The only way from the agent to your model. It has the key.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {{- include "mushop.metadata" (list . "door") | nindent 2 }}
+spec:
+  selector:
+    matchLabels: {{- include "mushop.selector" (list . "door") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "mushop.selector" (list . "door") | nindent 8 }}
+    spec:
+      {{- include "mushop.pod" . | nindent 6 }}
+      containers:
+        - name: door
+          image: {{ .Values.door.image }}
+          args: [door]
+          envFrom:
+            - secretRef: {name: {{ quote .Values.agent.secret }}}
+          ports:
+            - {name: http, containerPort: 8090}
+          readinessProbe:
+            tcpSocket: {port: http}
+          resources: {{- toYaml .Values.door.resources | nindent 12 }}
+          {{- include "mushop.container" . | nindent 10 }}
+---
+{{ include "mushop.service" (list . "door") }}
+---
+{{ include "mushop.only" (list . "door" "agent") }}
   policyTypes: [Ingress]
+{{- end }}
 {{- end }}
